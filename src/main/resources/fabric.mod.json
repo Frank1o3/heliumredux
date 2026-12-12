@@ -1,0 +1,41 @@
+{
+	"schemaVersion": 1,
+	"id": "heliumredux",
+	"version": "${version}",
+	"name": "Helium Redux",
+	"description": "A modern, client-side performance mod inspired by Helium.",
+	"authors": [
+		"Franklin"
+	],
+	"license": "MIT",
+	"icon": "assets/heliumredux/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.frank1o3.heliumredux.client.HeliumReduxClient"
+		],
+		"sodium:config_api_user": [
+			"com.frank1o3.heliumredux.client.compat.SodiumConfig"
+		]
+	},
+	"mixins": [
+		{
+			"config": "heliumredux.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=${java_version}",
+		"fabric-api": ">=${fabric_api_version}",
+		"sodium": ">=${sodium_version}",
+		"franklylib": ">=${franklylib_version}"
+	},
+	"suggests": {
+		"entityculling": "*",
+		"moreculling": "*",
+		"sodium-extra": "*",
+		"dynamic_fps": "*"
+	}
+}

@@ -1,0 +1,94 @@
+name: Build and Release Helium Redux
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Create a GitHub release from this build
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.properties.outputs.version }}
+      minecraft_version: ${{ steps.properties.outputs.minecraft_version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Read build properties
+        id: properties
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^mod_version=//p' gradle.properties | head -n1 | tr -d '[:space:]')
+          MINECRAFT_VERSION=$(sed -n 's/^minecraft_version=//p' gradle.properties | head -n1 | tr -d '[:space:]')
+          JAVA_VERSION=$(sed -n 's/^java_version=//p' gradle.properties | head -n1 | tr -d '[:space:]')
+          for value in "$VERSION" "$MINECRAFT_VERSION" "$JAVA_VERSION"; do
+            if [ -z "$value" ]; then
+              echo "A required build property is missing."
+              exit 1
+            fi
+          done
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "minecraft_version=$MINECRAFT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "java_version=$JAVA_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ steps.properties.outputs.java_version }}
+          check-latest: true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build with Gradle
+        run: ./gradlew build
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: heliumredux-${{ steps.properties.outputs.version }}+mc${{ steps.properties.outputs.minecraft_version }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-dev.jar
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  release:
+    name: GitHub Release
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: heliumredux-${{ needs.build.outputs.version }}+mc${{ needs.build.outputs.minecraft_version }}
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.build.outputs.version }}
+          name: Helium Redux v${{ needs.build.outputs.version }} for Minecraft ${{ needs.build.outputs.minecraft_version }}
+          generate_release_notes: true
+          files: artifacts/*.jar
