@@ -8,6 +8,10 @@ public final class AdaptiveRenderQuality {
     private static long sampleStartNanos;
     private static int framesInSample;
     private static volatile int pressurePercent;
+    private static long lastPressureChangeNanos;
+    private static final long PRESSURE_CHANGE_HOLD_NANOS = 2_000_000_000L;
+    private static final double LOW_FPS_THRESHOLD = 0.90;
+    private static final double HIGH_FPS_THRESHOLD = 1.08;
 
     private AdaptiveRenderQuality() {
     }
@@ -19,6 +23,7 @@ public final class AdaptiveRenderQuality {
             sampleStartNanos = 0L;
             framesInSample = 0;
             pressurePercent = 0;
+            lastPressureChangeNanos = 0L;
             return;
         }
 
@@ -38,6 +43,7 @@ public final class AdaptiveRenderQuality {
             sampleStartNanos = now;
             framesInSample = 0;
             pressurePercent = 0;
+            lastPressureChangeNanos = 0L;
             return;
         }
 
@@ -58,19 +64,29 @@ public final class AdaptiveRenderQuality {
         double measuredFps = framesInSample * (1_000_000_000.0 / elapsed);
 
         int desiredPressure = pressurePercent;
-        if (measuredFps < targetFps * 0.95) {
+        if (measuredFps < targetFps * LOW_FPS_THRESHOLD) {
             double deficit = (targetFps - measuredFps) / (targetFps * 0.5);
             double severity = Math.max(0.0, Math.min(1.0, deficit));
             desiredPressure = (int) Math.round(severity * 100.0);
-        } else if (measuredFps >= targetFps * 1.05) {
+        } else if (measuredFps >= targetFps * HIGH_FPS_THRESHOLD) {
             desiredPressure = 0;
         }
 
         int difference = desiredPressure - pressurePercent;
-        if (difference != 0) {
-            int stepPercent = difference > 0 ? 35 : 15;
+        if (difference != 0
+                && (lastPressureChangeNanos == 0L
+                || now - lastPressureChangeNanos >= PRESSURE_CHANGE_HOLD_NANOS)) {
+            int stepPercent;
+            if (renderSettings.backendAdaptiveQuality
+                    && GraphicsBackendSnapshot.get().backend()
+                    == GraphicsBackendSnapshot.Backend.OPENGL) {
+                stepPercent = difference > 0 ? 25 : 25;
+            } else {
+                stepPercent = difference > 0 ? 35 : 15;
+            }
             int step = Math.max(1, (int) Math.ceil(Math.abs(difference) * stepPercent / 100.0));
             pressurePercent += Integer.signum(difference) * step;
+            lastPressureChangeNanos = now;
         }
 
         sampleStartNanos = now;

@@ -3,14 +3,17 @@
 	"id": "heliumredux",
 	"version": "${version}",
 	"name": "Helium Redux",
-	"description": "A modern, client-side performance mod inspired by Helium.",
+	"description": "A modern client and server performance mod inspired by Helium.",
 	"authors": [
 		"Franklin"
 	],
 	"license": "MIT",
 	"icon": "assets/heliumredux/icon.png",
-	"environment": "client",
+	"environment": "*",
 	"entrypoints": {
+		"main": [
+			"com.frank1o3.heliumredux.HeliumReduxServer"
+		],
 		"client": [
 			"com.frank1o3.heliumredux.client.HeliumReduxClient"
 		],
@@ -19,6 +22,10 @@
 		]
 	},
 	"mixins": [
+		{
+			"config": "heliumredux.server.mixins.json",
+			"environment": "server"
+		},
 		{
 			"config": "heliumredux.client.mixins.json",
 			"environment": "client"
@@ -33,6 +40,7 @@
 		"franklylib": ">=${franklylib_version}"
 	},
 	"suggests": {
+		"sodium": "*",
 		"entityculling": "*",
 		"moreculling": "*",
 		"sodium-extra": "*",

@@ -23,6 +23,18 @@ public final class RenderDistanceSnapshot {
     public final double vehicleDistanceSquared;
     public final boolean adaptiveEntityCulling;
     public final int adaptiveEntityMaxDistanceReductionPercent;
+    public final boolean armorStandCulling;
+    public final double armorStandDistanceSquared;
+    public final boolean nametagCulling;
+    public final double nametagDistanceSquared;
+    public final boolean equipmentLayerCulling;
+    public final double equipmentLayerDistanceSquared;
+    public final boolean mapFrameRefreshCulling;
+    public final double mapFrameRefreshDistanceSquared;
+    public final boolean shadowCulling;
+    public final double shadowDistanceSquared;
+    public final boolean backendAdaptiveQuality;
+    public final boolean gpuDiagnostics;
 
     private RenderDistanceSnapshot(ReduxConfig config) {
         blockEntityCulling = config.blockEntityDistanceCulling;
@@ -42,6 +54,18 @@ public final class RenderDistanceSnapshot {
         vehicleDistanceSquared = square(config.vehicleRenderDistance);
         adaptiveEntityCulling = config.adaptiveEntityCulling;
         adaptiveEntityMaxDistanceReductionPercent = config.adaptiveEntityMaxDistanceReductionPercent;
+        armorStandCulling = config.armorStandCulling;
+        armorStandDistanceSquared = square(config.armorStandRenderDistance);
+        nametagCulling = config.nametagCulling;
+        nametagDistanceSquared = square(config.nametagRenderDistance);
+        equipmentLayerCulling = config.equipmentLayerCulling;
+        equipmentLayerDistanceSquared = square(config.equipmentLayerRenderDistance);
+        mapFrameRefreshCulling = config.mapFrameRefreshCulling;
+        mapFrameRefreshDistanceSquared = square(config.mapFrameRefreshDistance);
+        shadowCulling = config.shadowCulling;
+        shadowDistanceSquared = square(config.shadowRenderDistance);
+        backendAdaptiveQuality = config.backendAdaptiveQuality;
+        gpuDiagnostics = config.gpuDiagnostics;
     }
 
     public static RenderDistanceSnapshot get() {

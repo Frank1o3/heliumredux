@@ -105,6 +105,54 @@ public final class ReduxConfig {
     @Range(min = 10, max = 80)
     public int adaptiveEntityMaxDistanceReductionPercent = 50;
 
+    @ConfigEntry(comment = "Performance preset: 0=vanilla, 1=balanced, 2=low-end")
+    @Range(min = 0, max = 2)
+    public int performancePreset = 1;
+
+    @ConfigEntry(comment = "Skip rendering distant armor stands")
+    public boolean armorStandCulling = true;
+
+    @ConfigEntry(comment = "Maximum render distance for armor stands")
+    @Range(min = 32, max = 256)
+    public int armorStandRenderDistance = 128;
+
+    @ConfigEntry(comment = "Hide entity nametags beyond the configured distance")
+    public boolean nametagCulling = true;
+
+    @ConfigEntry(comment = "Maximum distance for entity nametags")
+    @Range(min = 16, max = 256)
+    public int nametagRenderDistance = 64;
+
+    @ConfigEntry(comment = "Skip armor and other living entity render layers at distance")
+    public boolean equipmentLayerCulling = true;
+
+    @ConfigEntry(comment = "Maximum distance for living entity equipment and render layers")
+    @Range(min = 16, max = 128)
+    public int equipmentLayerRenderDistance = 48;
+
+    @ConfigEntry(comment = "Log Helium Redux culling diagnostics periodically")
+    public boolean diagnosticsLogging = true;
+
+    @ConfigEntry(comment = "Suppress distant item frame map refresh work")
+    public boolean mapFrameRefreshCulling = false;
+
+    @ConfigEntry(comment = "Maximum distance for item frame map refresh work")
+    @Range(min = 16, max = 256)
+    public int mapFrameRefreshDistance = 64;
+
+    @ConfigEntry(comment = "Skip extracting shadows for distant entities")
+    public boolean shadowCulling = true;
+
+    @ConfigEntry(comment = "Maximum distance for entity shadows")
+    @Range(min = 16, max = 128)
+    public int shadowRenderDistance = 32;
+
+    @ConfigEntry(comment = "Use detected Vulkan or OpenGL capabilities to tune adaptive quality")
+    public boolean backendAdaptiveQuality = true;
+
+    @ConfigEntry(comment = "Log detected graphics backend and capability details")
+    public boolean gpuDiagnostics = true;
+
     public ReduxConfig() {
     }
 
@@ -114,6 +162,97 @@ public final class ReduxConfig {
 
     public static ReduxConfig get() {
         return holder().get();
+    }
+
+    public void applyPerformancePreset(int preset) {
+        performancePreset = preset;
+        switch (preset) {
+            case 0 -> {
+                blockEntityDistanceCulling = false;
+                ambientParticleCulling = false;
+                ambientParticleLod = false;
+                adaptiveAmbientParticleLod = false;
+                mobDistanceCulling = false;
+                armorStandCulling = false;
+                nametagCulling = false;
+                equipmentLayerCulling = false;
+                diagnosticsLogging = true;
+                mapFrameRefreshCulling = false;
+                shadowCulling = false;
+                droppedItemDistanceCulling = false;
+                displayEntityDistanceCulling = false;
+                projectileDistanceCulling = false;
+                vehicleDistanceCulling = false;
+                adaptiveEntityCulling = false;
+            }
+            case 2 -> {
+                blockEntityDistanceCulling = true;
+                blockEntityRenderDistance = 32;
+                expensiveBlockEntityDistancePercent = 50;
+                animatedBlockEntityDistancePercent = 70;
+                decorativeBlockEntityDistancePercent = 90;
+                ambientParticleCulling = true;
+                ambientParticleDistance = 64;
+                ambientParticleSpawnLimit = 256;
+                ambientParticleLod = true;
+                ambientParticleLodDistance = 32;
+                ambientParticleLodReductionPercent = 70;
+                adaptiveAmbientParticleLod = true;
+                mobDistanceCulling = true;
+                mobRenderDistance = 128;
+                armorStandCulling = true;
+                armorStandRenderDistance = 96;
+                nametagCulling = true;
+                nametagRenderDistance = 32;
+                equipmentLayerCulling = true;
+                equipmentLayerRenderDistance = 24;
+                mapFrameRefreshCulling = true;
+                mapFrameRefreshDistance = 32;
+                shadowCulling = true;
+                shadowRenderDistance = 24;
+                droppedItemDistanceCulling = true;
+                droppedItemRenderDistance = 64;
+                displayEntityDistanceCulling = true;
+                displayEntityRenderDistance = 96;
+                projectileDistanceCulling = true;
+                projectileRenderDistance = 64;
+                vehicleDistanceCulling = true;
+                vehicleRenderDistance = 96;
+                adaptiveEntityCulling = true;
+                adaptiveEntityMaxDistanceReductionPercent = 80;
+            }
+            default -> {
+                blockEntityDistanceCulling = true;
+                blockEntityRenderDistance = 48;
+                expensiveBlockEntityDistancePercent = 75;
+                animatedBlockEntityDistancePercent = 90;
+                decorativeBlockEntityDistancePercent = 100;
+                ambientParticleCulling = true;
+                ambientParticleDistance = 128;
+                ambientParticleSpawnLimit = 0;
+                ambientParticleLod = false;
+                ambientParticleLodDistance = 48;
+                ambientParticleLodReductionPercent = 50;
+                adaptiveAmbientParticleLod = false;
+                mobDistanceCulling = true;
+                mobRenderDistance = 192;
+                armorStandCulling = true;
+                armorStandRenderDistance = 128;
+                nametagCulling = true;
+                nametagRenderDistance = 64;
+                equipmentLayerCulling = true;
+                equipmentLayerRenderDistance = 48;
+                mapFrameRefreshCulling = false;
+                shadowCulling = true;
+                shadowRenderDistance = 32;
+                droppedItemDistanceCulling = false;
+                displayEntityDistanceCulling = false;
+                projectileDistanceCulling = false;
+                vehicleDistanceCulling = false;
+                adaptiveEntityCulling = false;
+                adaptiveEntityMaxDistanceReductionPercent = 50;
+            }
+        }
     }
 
     public static void save() {

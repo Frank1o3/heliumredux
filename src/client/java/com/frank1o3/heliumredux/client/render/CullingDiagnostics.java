@@ -7,6 +7,7 @@ public final class CullingDiagnostics {
     private static final long REPORT_INTERVAL_NANOS = 30_000_000_000L;
     private static long lastReportNanos;
     private static long windowStartNanos;
+    private static volatile boolean loggingEnabled = true;
     private static final LongAdder WINDOW_BLOCK_ENTITY_CHECKS = new LongAdder();
     private static final LongAdder WINDOW_BLOCK_ENTITIES_CULLED = new LongAdder();
     private static final LongAdder WINDOW_ENTITY_CHECKS = new LongAdder();
@@ -21,6 +22,10 @@ public final class CullingDiagnostics {
     private static final LongAdder PARTICLES_CULLED = new LongAdder();
 
     private CullingDiagnostics() {
+    }
+
+    public static void setLoggingEnabled(boolean enabled) {
+        loggingEnabled = enabled;
     }
 
     public static void recordBlockEntity(boolean culled) {
@@ -87,6 +92,9 @@ public final class CullingDiagnostics {
     }
 
     public static void logSummaryIfDue(java.util.function.Consumer<String> logger) {
+        if (!loggingEnabled) {
+            return;
+        }
         long now = System.nanoTime();
         if (lastReportNanos != 0L && now - lastReportNanos < REPORT_INTERVAL_NANOS) return;
         lastReportNanos = now;

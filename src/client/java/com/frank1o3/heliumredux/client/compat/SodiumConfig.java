@@ -4,6 +4,8 @@ import com.frank1o3.heliumredux.client.HeliumReduxClient;
 import com.frank1o3.heliumredux.client.config.ReduxConfig;
 import com.frank1o3.heliumredux.client.render.ParticleSettingsSnapshot;
 import com.frank1o3.heliumredux.client.render.RenderDistanceSnapshot;
+import com.frank1o3.heliumredux.client.render.CullingDiagnostics;
+import com.frank1o3.heliumredux.client.render.GraphicsBackendSnapshot;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.StorageEventHandler;
 import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
@@ -27,6 +29,29 @@ public final class SodiumConfig implements ConfigEntryPoint {
 
         OptionPageBuilder page = builder.createOptionPage();
         page.setName(Component.translatable("heliumredux.options.rendering"));
+
+        OptionGroupBuilder preset = builder.createOptionGroup();
+        preset.setName(Component.translatable("heliumredux.options.preset"));
+        IntegerOptionBuilder performancePreset = builder.createIntegerOption(id("performance_preset"));
+        performancePreset.setName(Component.translatable("heliumredux.option.performance_preset"));
+        performancePreset.setTooltip(Component.translatable("heliumredux.option.performance_preset.tooltip"));
+        performancePreset.setImpact(OptionImpact.HIGH);
+        performancePreset.setDefaultValue(1);
+        performancePreset.setRange(0, 2, 1);
+        performancePreset.setValueFormatter(value -> switch (value) {
+            case 0 -> Component.translatable("heliumredux.option.performance_preset.vanilla");
+            case 2 -> Component.translatable("heliumredux.option.performance_preset.low_end");
+            default -> Component.translatable("heliumredux.option.performance_preset.balanced");
+        });
+        performancePreset.setStorageHandler(storage);
+        performancePreset.setBinding(value -> {
+                    config.applyPerformancePreset(value);
+                    RenderDistanceSnapshot.refresh(config);
+                    ParticleSettingsSnapshot.refresh(config);
+                },
+                () -> config.performancePreset);
+        preset.addOption(performancePreset);
+        page.addOptionGroup(preset);
 
         OptionGroupBuilder group = builder.createOptionGroup();
         group.setName(Component.translatable("heliumredux.options.block_entities"));
@@ -305,6 +330,62 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 () -> config.mobRenderDistance);
         mobs.addOption(mobDistance);
 
+        BooleanOptionBuilder armorStandCulling = builder.createBooleanOption(id("armor_stand_culling"));
+        armorStandCulling.setName(Component.translatable("heliumredux.option.armor_stand_culling"));
+        armorStandCulling.setTooltip(Component.translatable("heliumredux.option.armor_stand_culling.tooltip"));
+        armorStandCulling.setImpact(OptionImpact.MEDIUM);
+        armorStandCulling.setDefaultValue(true);
+        armorStandCulling.setStorageHandler(storage);
+        armorStandCulling.setBinding(value -> {
+                    config.armorStandCulling = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.armorStandCulling);
+        mobs.addOption(armorStandCulling);
+
+        IntegerOptionBuilder armorStandDistance = builder.createIntegerOption(id("armor_stand_render_distance"));
+        armorStandDistance.setName(Component.translatable("heliumredux.option.armor_stand_render_distance"));
+        armorStandDistance.setTooltip(Component.translatable("heliumredux.option.armor_stand_render_distance.tooltip"));
+        armorStandDistance.setImpact(OptionImpact.LOW);
+        armorStandDistance.setDefaultValue(128);
+        armorStandDistance.setRange(32, 256, 16);
+        armorStandDistance.setValueFormatter(value -> Component.translatable("heliumredux.option.distance.value", value));
+        armorStandDistance.setStorageHandler(storage);
+        armorStandDistance.setBinding(value -> {
+                    config.armorStandRenderDistance = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.armorStandRenderDistance);
+        mobs.addOption(armorStandDistance);
+
+        BooleanOptionBuilder nametagCulling = builder.createBooleanOption(id("nametag_culling"));
+        nametagCulling.setName(Component.translatable("heliumredux.option.nametag_culling"));
+        nametagCulling.setTooltip(Component.translatable("heliumredux.option.nametag_culling.tooltip"));
+        nametagCulling.setImpact(OptionImpact.LOW);
+        nametagCulling.setDefaultValue(true);
+        nametagCulling.setStorageHandler(storage);
+        nametagCulling.setBinding(value -> {
+                    config.nametagCulling = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.nametagCulling);
+        mobs.addOption(nametagCulling);
+
+        IntegerOptionBuilder nametagDistance = builder.createIntegerOption(id("nametag_render_distance"));
+        nametagDistance.setName(Component.translatable("heliumredux.option.nametag_render_distance"));
+        nametagDistance.setTooltip(Component.translatable("heliumredux.option.nametag_render_distance.tooltip"));
+        nametagDistance.setImpact(OptionImpact.LOW);
+        nametagDistance.setDefaultValue(64);
+        nametagDistance.setRange(16, 256, 16);
+        nametagDistance.setValueFormatter(value -> Component.translatable("heliumredux.option.distance.value", value));
+        nametagDistance.setStorageHandler(storage);
+        nametagDistance.setBinding(value -> {
+                    config.nametagRenderDistance = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.nametagRenderDistance);
+        mobs.addOption(nametagDistance);
+
         page.addOptionGroup(mobs);
 
         OptionGroupBuilder drops = builder.createOptionGroup();
@@ -438,7 +519,160 @@ public final class SodiumConfig implements ConfigEntryPoint {
         vehicles.addOption(vehicleDistance);
 
         page.addOptionGroup(vehicles);
+
+        OptionPageBuilder entityDetails = builder.createOptionPage();
+        entityDetails.setName(Component.translatable("heliumredux.options.entity_details"));
+
+        OptionGroupBuilder equipment = builder.createOptionGroup();
+        equipment.setName(Component.translatable("heliumredux.options.equipment_layers"));
+
+        BooleanOptionBuilder equipmentCulling = builder.createBooleanOption(id("equipment_layer_culling"));
+        equipmentCulling.setName(Component.translatable("heliumredux.option.equipment_layer_culling"));
+        equipmentCulling.setTooltip(Component.translatable("heliumredux.option.equipment_layer_culling.tooltip"));
+        equipmentCulling.setImpact(OptionImpact.MEDIUM);
+        equipmentCulling.setDefaultValue(true);
+        equipmentCulling.setStorageHandler(storage);
+        equipmentCulling.setBinding(value -> {
+                    config.equipmentLayerCulling = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.equipmentLayerCulling);
+        equipment.addOption(equipmentCulling);
+
+        IntegerOptionBuilder equipmentDistance = builder.createIntegerOption(id("equipment_layer_render_distance"));
+        equipmentDistance.setName(Component.translatable("heliumredux.option.equipment_layer_render_distance"));
+        equipmentDistance.setTooltip(Component.translatable("heliumredux.option.equipment_layer_render_distance.tooltip"));
+        equipmentDistance.setImpact(OptionImpact.LOW);
+        equipmentDistance.setDefaultValue(48);
+        equipmentDistance.setRange(16, 128, 8);
+        equipmentDistance.setValueFormatter(value -> Component.translatable("heliumredux.option.distance.value", value));
+        equipmentDistance.setStorageHandler(storage);
+        equipmentDistance.setBinding(value -> {
+                    config.equipmentLayerRenderDistance = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.equipmentLayerRenderDistance);
+        equipment.addOption(equipmentDistance);
+
+        BooleanOptionBuilder mapRefreshCulling = builder.createBooleanOption(id("map_frame_refresh_culling"));
+        mapRefreshCulling.setName(Component.translatable("heliumredux.option.map_frame_refresh_culling"));
+        mapRefreshCulling.setTooltip(Component.translatable("heliumredux.option.map_frame_refresh_culling.tooltip"));
+        mapRefreshCulling.setImpact(OptionImpact.LOW);
+        mapRefreshCulling.setDefaultValue(false);
+        mapRefreshCulling.setStorageHandler(storage);
+        mapRefreshCulling.setBinding(value -> {
+                    config.mapFrameRefreshCulling = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.mapFrameRefreshCulling);
+        equipment.addOption(mapRefreshCulling);
+
+        IntegerOptionBuilder mapRefreshDistance = builder.createIntegerOption(id("map_frame_refresh_distance"));
+        mapRefreshDistance.setName(Component.translatable("heliumredux.option.map_frame_refresh_distance"));
+        mapRefreshDistance.setTooltip(Component.translatable("heliumredux.option.map_frame_refresh_distance.tooltip"));
+        mapRefreshDistance.setImpact(OptionImpact.LOW);
+        mapRefreshDistance.setDefaultValue(64);
+        mapRefreshDistance.setRange(16, 256, 16);
+        mapRefreshDistance.setValueFormatter(value -> Component.translatable("heliumredux.option.distance.value", value));
+        mapRefreshDistance.setStorageHandler(storage);
+        mapRefreshDistance.setBinding(value -> {
+                    config.mapFrameRefreshDistance = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.mapFrameRefreshDistance);
+        equipment.addOption(mapRefreshDistance);
+
+        BooleanOptionBuilder shadowCulling = builder.createBooleanOption(id("shadow_culling"));
+        shadowCulling.setName(Component.translatable("heliumredux.option.shadow_culling"));
+        shadowCulling.setTooltip(Component.translatable("heliumredux.option.shadow_culling.tooltip"));
+        shadowCulling.setImpact(OptionImpact.LOW);
+        shadowCulling.setDefaultValue(true);
+        shadowCulling.setStorageHandler(storage);
+        shadowCulling.setBinding(value -> {
+                    config.shadowCulling = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.shadowCulling);
+        equipment.addOption(shadowCulling);
+
+        IntegerOptionBuilder shadowDistance = builder.createIntegerOption(id("shadow_render_distance"));
+        shadowDistance.setName(Component.translatable("heliumredux.option.shadow_render_distance"));
+        shadowDistance.setTooltip(Component.translatable("heliumredux.option.shadow_render_distance.tooltip"));
+        shadowDistance.setImpact(OptionImpact.LOW);
+        shadowDistance.setDefaultValue(32);
+        shadowDistance.setRange(16, 128, 8);
+        shadowDistance.setValueFormatter(value -> Component.translatable("heliumredux.option.distance.value", value));
+        shadowDistance.setStorageHandler(storage);
+        shadowDistance.setBinding(value -> {
+                    config.shadowRenderDistance = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.shadowRenderDistance);
+        equipment.addOption(shadowDistance);
+        entityDetails.addOptionGroup(equipment);
+
+        OptionPageBuilder diagnostics = builder.createOptionPage();
+        diagnostics.setName(Component.translatable("heliumredux.options.diagnostics"));
+
+        OptionGroupBuilder diagnosticLogging = builder.createOptionGroup();
+        diagnosticLogging.setName(Component.translatable("heliumredux.options.diagnostic_logging"));
+
+        BooleanOptionBuilder diagnosticsEnabled = builder.createBooleanOption(id("diagnostics_logging"));
+        diagnosticsEnabled.setName(Component.translatable("heliumredux.option.diagnostics_logging"));
+        diagnosticsEnabled.setTooltip(Component.translatable("heliumredux.option.diagnostics_logging.tooltip"));
+        diagnosticsEnabled.setImpact(OptionImpact.LOW);
+        diagnosticsEnabled.setDefaultValue(true);
+        diagnosticsEnabled.setStorageHandler(storage);
+        diagnosticsEnabled.setBinding(value -> {
+                    config.diagnosticsLogging = value;
+                    CullingDiagnostics.setLoggingEnabled(value);
+                },
+                () -> config.diagnosticsLogging);
+        diagnosticLogging.addOption(diagnosticsEnabled);
+        diagnostics.addOptionGroup(diagnosticLogging);
+
+        OptionPageBuilder graphics = builder.createOptionPage();
+        graphics.setName(Component.translatable("heliumredux.options.graphics"));
+
+        OptionGroupBuilder graphicsAdaptive = builder.createOptionGroup();
+        graphicsAdaptive.setName(Component.translatable("heliumredux.options.graphics_adaptive"));
+
+        BooleanOptionBuilder backendAdaptive = builder.createBooleanOption(id("backend_adaptive_quality"));
+        backendAdaptive.setName(Component.translatable("heliumredux.option.backend_adaptive_quality"));
+        backendAdaptive.setTooltip(Component.translatable("heliumredux.option.backend_adaptive_quality.tooltip"));
+        backendAdaptive.setImpact(OptionImpact.LOW);
+        backendAdaptive.setDefaultValue(true);
+        backendAdaptive.setStorageHandler(storage);
+        backendAdaptive.setBinding(value -> {
+                    config.backendAdaptiveQuality = value;
+                    RenderDistanceSnapshot.refresh(config);
+                },
+                () -> config.backendAdaptiveQuality);
+        graphicsAdaptive.addOption(backendAdaptive);
+
+        BooleanOptionBuilder gpuDiagnostics = builder.createBooleanOption(id("gpu_diagnostics"));
+        gpuDiagnostics.setName(Component.translatable("heliumredux.option.gpu_diagnostics"));
+        gpuDiagnostics.setTooltip(Component.translatable("heliumredux.option.gpu_diagnostics.tooltip"));
+        gpuDiagnostics.setImpact(OptionImpact.LOW);
+        gpuDiagnostics.setDefaultValue(true);
+        gpuDiagnostics.setStorageHandler(storage);
+        gpuDiagnostics.setBinding(value -> {
+                    config.gpuDiagnostics = value;
+                    RenderDistanceSnapshot.refresh(config);
+                    if (value) {
+                        GraphicsBackendSnapshot.refresh();
+                        HeliumReduxClient.LOGGER.info(
+                                "Graphics backend: " + GraphicsBackendSnapshot.get().summary());
+                    }
+                },
+                () -> config.gpuDiagnostics);
+        graphicsAdaptive.addOption(gpuDiagnostics);
+        graphics.addOptionGroup(graphicsAdaptive);
+
         mod.addPage(page);
+        mod.addPage(entityDetails);
+        mod.addPage(diagnostics);
+        mod.addPage(graphics);
     }
 
     private static Identifier id(String path) {

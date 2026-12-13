@@ -17,6 +17,7 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.Vec3;
+import com.frank1o3.heliumredux.client.render.RenderContextSnapshot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,10 +26,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Mixin(ParticleEngine.class)
 public abstract class ParticleEngineMixin {
+    @Unique
+    private static final Map<Class<?>, Boolean> HELIUMREDUX$AMBIENT_TYPE_CACHE = new ConcurrentHashMap<>();
     @Unique
     private static final Set<ParticleType<?>> HELIUMREDUX$EARLY_CULL_TYPES = Set.of(
             ParticleTypes.ASH,
@@ -87,7 +92,7 @@ public abstract class ParticleEngineMixin {
             return;
         }
 
-        Vec3 cameraPosition = client.gameRenderer.mainCamera().position();
+        Vec3 cameraPosition = RenderContextSnapshot.cameraPosition();
         double dx = x - cameraPosition.x;
         double dy = y - cameraPosition.y;
         double dz = z - cameraPosition.z;
@@ -115,7 +120,7 @@ public abstract class ParticleEngineMixin {
         if (settings.culling || lodEnabled) {
             Minecraft client = Minecraft.getInstance();
             if (client.player != null) {
-                Vec3 cameraPosition = client.gameRenderer.mainCamera().position();
+                Vec3 cameraPosition = RenderContextSnapshot.cameraPosition();
                 var bounds = particle.getBoundingBox();
                 double dx = (bounds.minX + bounds.maxX) * 0.5 - cameraPosition.x;
                 double dy = (bounds.minY + bounds.maxY) * 0.5 - cameraPosition.y;
@@ -153,12 +158,14 @@ public abstract class ParticleEngineMixin {
     }
 
     private static boolean isAmbientParticle(Particle particle) {
-        return particle instanceof BaseAshSmokeParticle
-                || particle instanceof CampfireSmokeParticle
-                || particle instanceof DripParticle
-                || particle instanceof FallingLeavesParticle
-                || particle instanceof SnowflakeParticle
-                || particle instanceof SuspendedParticle
-                || particle instanceof WaterDropParticle;
+        return HELIUMREDUX$AMBIENT_TYPE_CACHE.computeIfAbsent(particle.getClass(), type ->
+                BaseAshSmokeParticle.class.isAssignableFrom(type)
+                        || CampfireSmokeParticle.class.isAssignableFrom(type)
+                        || DripParticle.class.isAssignableFrom(type)
+                        || FallingLeavesParticle.class.isAssignableFrom(type)
+                        || SnowflakeParticle.class.isAssignableFrom(type)
+                        || SuspendedParticle.class.isAssignableFrom(type)
+                        || WaterDropParticle.class.isAssignableFrom(type));
     }
+
 }

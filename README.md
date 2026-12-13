@@ -1,6 +1,6 @@
 # Helium Redux
 
-Helium Redux is a client-only Fabric performance mod for Minecraft 26.3. It is a modern reimplementation inspired by the original Helium project and is designed to integrate with Sodium through Sodium's public APIs.
+Helium Redux is a Fabric performance mod for Minecraft 26.4. It combines client rendering optimizations with conservative server-side optimizations and integrates with Sodium when Sodium is present on the client.
 
 ## Current feature
 
@@ -9,6 +9,14 @@ Helium Redux is a client-only Fabric performance mod for Minecraft 26.3. It is a
 - **Ambient particle controls:** skips selected vanilla weather and ambient particle types before creating particle objects when they are distant or over the configured per-tick cap, with distance-based density reduction. Combat and other gameplay particles are left alone.
 - **Adaptive render quality:** optional FPS feedback gradually increases distant ambient-particle reduction and shortens enabled entity and block-entity render distances below the target. The target follows the configured FPS cap and VSync refresh rate, with user-set maximum reductions.
 - **Adaptive recovery safeguards:** adaptive pressure recovers more slowly than it increases, ignores stale frame samples after pauses or stalls, and exposes snapshot counters for culling diagnostics.
+- **Frame and region caching:** camera state and distant 16-block region decisions are reused across entity and renderer hot paths.
+- **Armor stand and nametag culling:** distant armor stands can be hidden with protected display states preserved, and normal nametags have an independent render distance.
+- **Performance presets:** Vanilla, Balanced, and Low-end presets coordinate the existing render, particle, and adaptive-quality settings.
+- **Entity detail culling:** distant living entity equipment and render layers can be skipped independently on an Entity Details Sodium page.
+- **Separate diagnostics menu:** periodic culling logging can be enabled or disabled from a dedicated Diagnostics Sodium page.
+- **Map and frame batching:** distant item-frame map submission can be suppressed independently from normal frame rendering.
+- **Entity shadow culling:** distant entities can skip shadow extraction and shadow-piece generation.
+- **Graphics backend foundation:** detects Vulkan or OpenGL through Minecraft's public RenderPearl API, reports GPU capabilities, and applies backend-aware adaptive recovery without patching renderer internals.
 - **Diagnostic rate snapshots:** cumulative and rolling per-second culling counts are available to diagnostics consumers and logged every 30 seconds.
 - **Mob render distance:** skips rendering non-player living entities beyond a configurable radius. Living entities within eight blocks of the camera remain visible, and boss or custom-named entities are protected. This complements occlusion culling; it does not change entity simulation or player rendering. The setting is available in Sodium's options screen.
 - **Dropped item render distance:** optional distance culling for item drops and experience orbs, useful in dense farms. It is disabled by default and only affects rendering.
