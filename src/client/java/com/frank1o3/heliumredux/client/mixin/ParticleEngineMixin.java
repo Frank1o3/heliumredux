@@ -26,14 +26,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Mixin(ParticleEngine.class)
 public abstract class ParticleEngineMixin {
     @Unique
-    private static final Map<Class<?>, Boolean> HELIUMREDUX$AMBIENT_TYPE_CACHE = new ConcurrentHashMap<>();
+    private static final ClassValue<Boolean> HELIUMREDUX$AMBIENT_TYPE_CACHE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return BaseAshSmokeParticle.class.isAssignableFrom(type)
+                    || CampfireSmokeParticle.class.isAssignableFrom(type)
+                    || DripParticle.class.isAssignableFrom(type)
+                    || FallingLeavesParticle.class.isAssignableFrom(type)
+                    || SnowflakeParticle.class.isAssignableFrom(type)
+                    || SuspendedParticle.class.isAssignableFrom(type)
+                    || WaterDropParticle.class.isAssignableFrom(type);
+        }
+    };
     @Unique
     private static final Set<ParticleType<?>> HELIUMREDUX$EARLY_CULL_TYPES = Set.of(
             ParticleTypes.ASH,
@@ -158,14 +167,7 @@ public abstract class ParticleEngineMixin {
     }
 
     private static boolean isAmbientParticle(Particle particle) {
-        return HELIUMREDUX$AMBIENT_TYPE_CACHE.computeIfAbsent(particle.getClass(), type ->
-                BaseAshSmokeParticle.class.isAssignableFrom(type)
-                        || CampfireSmokeParticle.class.isAssignableFrom(type)
-                        || DripParticle.class.isAssignableFrom(type)
-                        || FallingLeavesParticle.class.isAssignableFrom(type)
-                        || SnowflakeParticle.class.isAssignableFrom(type)
-                        || SuspendedParticle.class.isAssignableFrom(type)
-                        || WaterDropParticle.class.isAssignableFrom(type));
+        return HELIUMREDUX$AMBIENT_TYPE_CACHE.get(particle.getClass());
     }
 
 }

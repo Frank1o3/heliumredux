@@ -7,6 +7,7 @@ import net.minecraft.world.phys.Vec3;
 public final class RenderContextSnapshot {
     private static volatile Vec3 cameraPosition = Vec3.ZERO;
     private static volatile boolean hasCamera;
+    private static volatile long frameId;
 
     private RenderContextSnapshot() {
     }
@@ -16,10 +17,12 @@ public final class RenderContextSnapshot {
         if (client.player == null) {
             cameraPosition = Vec3.ZERO;
             hasCamera = false;
+            frameId++;
             return;
         }
         cameraPosition = client.gameRenderer.mainCamera().position();
         hasCamera = true;
+        frameId++;
     }
 
     public static Vec3 cameraPosition() {
@@ -35,8 +38,13 @@ public final class RenderContextSnapshot {
         return hasCamera;
     }
 
+    public static long frameId() {
+        return frameId;
+    }
+
     public static void clear() {
         cameraPosition = Vec3.ZERO;
         hasCamera = false;
+        frameId++;
     }
 }

@@ -1,7 +1,7 @@
 package com.frank1o3.heliumredux.client;
 
 import com.frank1o3.heliumredux.client.config.ReduxConfig;
-import com.frank1o3.heliumredux.client.render.BlockEntityDistanceCulling;
+import com.frank1o3.heliumredux.client.compat.SodiumIntegration;
 import com.frank1o3.heliumredux.client.render.AdaptiveRenderQuality;
 import com.frank1o3.heliumredux.client.render.ParticleSettingsSnapshot;
 import com.frank1o3.heliumredux.client.render.RenderDistanceSnapshot;
@@ -10,7 +10,6 @@ import com.frank1o3.heliumredux.client.render.RenderContextSnapshot;
 import com.frank1o3.heliumredux.client.render.GraphicsBackendSnapshot;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,12 +26,7 @@ public final class HeliumReduxClient implements ClientModInitializer {
         ParticleSettingsSnapshot.refresh(ReduxConfig.get());
         CullingDiagnostics.setLoggingEnabled(ReduxConfig.get().diagnosticsLogging);
         GraphicsBackendSnapshot.refresh();
-        if (FabricLoader.getInstance().isModLoaded("sodium")) {
-            BlockEntityDistanceCulling.register();
-            LOGGER.info("Sodium integration enabled");
-        } else {
-            LOGGER.info("Sodium not present; Sodium-dependent optimizations disabled");
-        }
+        SodiumIntegration.initialize();
         LevelRenderEvents.START_MAIN.register(context -> {
             RenderContextSnapshot.refresh();
             GraphicsBackendSnapshot.refresh();

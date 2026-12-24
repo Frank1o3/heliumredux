@@ -37,11 +37,14 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	testImplementation "junit:junit:4.13.2"
 	implementation("com.frank1o3.franklylib:franklylib:${project.franklylib_version}") {
 		exclude group: 'net.fabricmc.fabric-api', module: 'fabric-api'
 	}
 	compileOnly "net.caffeinemc:sodium-fabric-api:${project.sodium_api_version}"
-	runtimeOnly "net.caffeinemc:sodium-fabric:${project.sodium_version}"
+	if (!project.hasProperty("standaloneClient")) {
+		runtimeOnly "net.caffeinemc:sodium-fabric:${project.sodium_version}"
+	}
 }
 
 processResources {

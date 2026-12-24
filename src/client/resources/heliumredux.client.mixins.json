@@ -6,6 +6,7 @@
   "client": [
     "ParticleEngineMixin",
     "EntityRenderDispatcherMixin",
+    "BlockEntityRenderDispatcherMixin",
     "LivingEntityRendererMixin",
     "ItemFrameRendererMixin",
     "EntityRendererMixin"
